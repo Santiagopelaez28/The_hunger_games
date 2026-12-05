@@ -220,8 +220,9 @@ public class Mundo {
             }
         }
 
-        // Mesa cuya entrega ya se hizo: el cliente termina de comer y la mesa queda ocupada
-        // durante TIEMPO_MESA_DESPEDIDA segundos antes de liberarse (sin perder vida).
+        // Mesa cuya entrega ya se hizo: el cliente (que sigue en clientesMesa) termina de comer
+        // y la mesa queda ocupada durante TIEMPO_MESA_DESPEDIDA segundos antes de liberarse
+        // (sin perder vida). Solo aplica a mesas: los de la cola se van al entregar.
         boolean construyendoPlato = enAtencion != null && !platoListo;
         float dtOtros = construyendoPlato ? 0.5f : 1f;
         java.util.Iterator<java.util.Map.Entry<String, Float>> itd = mesasDespedida.entrySet().iterator();
@@ -355,6 +356,10 @@ public class Mundo {
         if (estado != Estado.JUGANDO) return false;
         if (enAtencion != null) { avisar("Termina primero el pedido actual"); return false; }
         String nodo = estaViajando() ? nodoDestinoViaje : nodoActual;
+        if (mesasDespedida.containsKey(nodo)) {
+            avisar("El cliente de esta mesa esta comiendo");
+            return false;
+        }
         Cliente mesa = clientesMesa.get(nodo);
         if (mesa != null) {
             clientesMesa.remove(nodo);
@@ -373,8 +378,14 @@ public class Mundo {
         return atenderSiguiente();
     }
 
-    /** Cliente sentado en una mesa concreta, o null. */
-    public Cliente getClienteMesa(String idMesa) { return clientesMesa.get(idMesa); }
+    /** Cliente sentado esperando que le tomen el pedido, o null si la mesa esta libre
+     *  o su cliente ya fue atendido y esta comiendo (ver {@link #mesaEnDespedida}). */
+    public Cliente getClienteMesa(String idMesa) {
+        return mesasDespedida.containsKey(idMesa) ? null : clientesMesa.get(idMesa);
+    }
+
+    /** true si el cliente de esa mesa ya recibio su pedido y sigue sentado comiendo. */
+    public boolean mesaEnDespedida(String idMesa) { return mesasDespedida.containsKey(idMesa); }
 
     /** Copia de clientes sentados en mesas por id de mesa. */
     public java.util.Map<String, Cliente> getClientesMesa() {
@@ -478,9 +489,14 @@ public class Mundo {
             entregados++;
             if (mesaEntrega != null) mesasAtendidas++;
             avisar("Pedido correcto: +$" + pago + " (propina incluida)");
-            // Si era de mesa, el cliente se queda terminando de comer y la mesa
-            // sigue ocupada durante TIEMPO_MESA_DESPEDIDA segundos antes de liberarse.
-            if (mesaEntrega != null) mesasDespedida.put(mesaEntrega, TIEMPO_MESA_DESPEDIDA);
+            // Si era de mesa, el cliente se queda sentado comiendo: vuelve a clientesMesa
+            // (salio al tomar el pedido) y la mesa sigue ocupada durante
+            // TIEMPO_MESA_DESPEDIDA segundos antes de liberarse. Los clientes de la
+            // cola/mostrador se van al instante.
+            if (mesaEntrega != null) {
+                clientesMesa.put(mesaEntrega, c);
+                mesasDespedida.put(mesaEntrega, TIEMPO_MESA_DESPEDIDA);
+            }
             plato.clear();
             return Entrega.CORRECTA;
         }

@@ -746,7 +746,8 @@ public class JuegoScreen extends PantallaBase {
             Grafo.Nodo n = m.getGrafo().getNodo(e.getKey());
             if (n == null || !m.mesaActiva(n.id)) continue;
             float bob = (float) Math.sin(t * 2.6f + n.x * 0.01f) * 1.2f;
-            dibujarClienteEnMesa(p, e.getValue(), n.x, n.y + 8f + bob, t, false);
+            // Si ya recibio su pedido, sigue sentado comiendo (contento, sin alerta de paciencia).
+            dibujarClienteEnMesa(p, e.getValue(), n.x, n.y + 8f + bob, t, false, m.mesaEnDespedida(e.getKey()));
         }
     }
 
@@ -756,12 +757,14 @@ public class JuegoScreen extends PantallaBase {
         if (c == null) return;
         float bob = (float) Math.sin(t * 2.6f) * 1.2f;
         float[] pos = posClienteAtendido(m, t);
-        dibujarClienteEnMesa(p, c, pos[0], pos[1] + bob, t, m.getMesaEnAtencion() == null);
+        dibujarClienteEnMesa(p, c, pos[0], pos[1] + bob, t, m.getMesaEnAtencion() == null, false);
     }
 
     /** Cuerpo del cliente. La barra de paciencia y el aviso de las mesas los pinta dibujarMesasFrente (encima del mantel). */
-    private void dibujarClienteEnMesa(Pincel p, Cliente c, float x, float yPies, float t, boolean enMostrador) {
-        float pac = c.fraccionPaciencia();
+    private void dibujarClienteEnMesa(Pincel p, Cliente c, float x, float yPies, float t,
+                                      boolean enMostrador, boolean comiendo) {
+        // Comiendo: la paciencia ya no importa, asi que se muestra de buen animo y sin halo rojo.
+        float pac = comiendo ? 1f : c.fraccionPaciencia();
         p.halo(x, yPies + 30f, 34f, pac < 0.25f ? 0xFF6B6B : 0xFFC24A, 0.26f);
         if (enMostrador) p.manchaSuave(x, yPies - 1f, 26f, 6.5f, 0x0A0402, 0.40f);
         Dibujos.clienteCompleto(p, x, yPies, CLIENTE_MESA_S, c.getAspecto(), pac);
