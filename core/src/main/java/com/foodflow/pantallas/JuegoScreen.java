@@ -8,6 +8,7 @@ import com.foodflow.logica.Grafo;
 import com.foodflow.logica.ListaDoble;
 import com.foodflow.logica.Mundo;
 import com.foodflow.modelo.Cliente;
+import com.foodflow.modelo.TipoPlato;
 import com.foodflow.modelo.Ingrediente;
 import com.foodflow.ui.Dibujos;
 import com.foodflow.ui.Pincel;
@@ -624,6 +625,9 @@ public class JuegoScreen extends PantallaBase {
             p.manchaSuave(n.x, n.y + 1f * s, 17f * s, 6.5f * s, 0x3A0E12, 0.35f);
             p.elipse(n.x, n.y + 2f * s, 13f * s, 5f * s, 0xF8F5EC);
             p.elipse(n.x, n.y + 2.6f * s, 9f * s, 3.3f * s, 0xE2DED2);
+            // Si el cliente ya recibio su pedido, el plato servido queda sobre la mesa mientras come.
+            Cliente comiendo = m.getClienteComiendo(n.id);
+            if (comiendo != null) dibujarPlatoEnMesa(p, comiendo, n.x, n.y, s);
             p.circulo(n.x + 20f * s, n.y + 4f * s, 3.2f * s, 0xBFE3F2, 0.85f);
             p.circulo(n.x - 20f * s, n.y + 3f * s, 2.4f * s, 0xE8E4D8);
 
@@ -647,6 +651,18 @@ public class JuegoScreen extends PantallaBase {
                 p.rectRotado(mx + 6f, my + 1f, 6f, 6f, 45f, 0xC98A12, 1f);
                 p.textoCentrado("PEDIDO", mx + 23f, my + 7f, 0x3A2708, 0.40f);
             }
+        }
+    }
+
+    /** Plato que el cliente recibio, en pequeño sobre el plato de la mesa (x, y = centro del mantel). */
+    private void dibujarPlatoEnMesa(Pincel p, Cliente c, float x, float y, float s) {
+        TipoPlato tipo = c.getTipoPlato();
+        if (tipo == TipoPlato.PIZZA) {          // vista de arriba: plana, centrada en el plato
+            Dibujos.plato(p, tipo, x, y - 3f * s, 34f * s, 13f * s, c.getReceta());
+        } else if (tipo == TipoPlato.HOTDOG) {  // de lado, un poco mas bajo
+            Dibujos.plato(p, tipo, x, y - 2f * s, 32f * s, 14f * s, c.getReceta());
+        } else {                                // hamburguesa apilada
+            Dibujos.plato(p, tipo, x, y, 27f * s, 18f * s, c.getReceta());
         }
     }
 

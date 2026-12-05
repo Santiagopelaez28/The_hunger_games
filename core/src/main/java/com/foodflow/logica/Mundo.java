@@ -387,6 +387,11 @@ public class Mundo {
     /** true si el cliente de esa mesa ya recibio su pedido y sigue sentado comiendo. */
     public boolean mesaEnDespedida(String idMesa) { return mesasDespedida.containsKey(idMesa); }
 
+    /** Cliente que ya recibio su pedido y sigue sentado comiendo en esa mesa, o null. */
+    public Cliente getClienteComiendo(String idMesa) {
+        return mesasDespedida.containsKey(idMesa) ? clientesMesa.get(idMesa) : null;
+    }
+
     /** Copia de clientes sentados en mesas por id de mesa. */
     public java.util.Map<String, Cliente> getClientesMesa() {
         return new java.util.LinkedHashMap<>(clientesMesa);
