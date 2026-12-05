@@ -64,13 +64,41 @@ public final class Dibujos {
 
     /**
      * Dibuja el plato completo segun su tipo. La lista de capas siempre va en el orden de la receta.
+     * Si al plato le falta la base (masa de pizza o pan de hotdog), se previsualizan los
+     * ingredientes ya elegidos para que el espacio no quede vacio.
      */
     public static void plato(Pincel p, TipoPlato tipo, float cx, float yBase, float ancho, float altoMax,
                              List<Ingrediente> capas) {
         if (capas == null || capas.isEmpty()) return;
-        if (tipo == TipoPlato.PIZZA) pizza(p, cx, yBase, ancho, altoMax, capas);
-        else if (tipo == TipoPlato.HOTDOG) hotdog(p, cx, yBase, ancho, altoMax, capas);
-        else hamburguesa(p, cx, yBase, ancho, altoMax, capas);
+        if (tipo == TipoPlato.PIZZA) {
+            if (capas.contains(Catalogo.MASA)) pizza(p, cx, yBase, ancho, altoMax, capas);
+            else ingredientesSueltos(p, cx, yBase, ancho, altoMax, capas);
+        } else if (tipo == TipoPlato.HOTDOG) {
+            if (capas.get(0) == Catalogo.PAN) hotdog(p, cx, yBase, ancho, altoMax, capas);
+            else ingredientesSueltos(p, cx, yBase, ancho, altoMax, capas);
+        } else {
+            hamburguesa(p, cx, yBase, ancho, altoMax, capas);
+        }
+    }
+
+    /** Vista previa sin base: un plato neutro con los ingredientes ya elegidos, en una rejilla. */
+    private static void ingredientesSueltos(Pincel p, float cx, float yBase, float ancho, float altoMax,
+                                            List<Ingrediente> capas) {
+        float d = Math.min(ancho, altoMax * 2.2f);
+        float rx = d * 0.48f;
+        float ry = Math.max(8f, d * 0.14f);
+        float cy = yBase + ry * 1.25f;
+        p.elipse(cx, cy - ry * 0.25f, rx, ry, 0xD8D2C4, 1f);          // borde del plato
+        p.elipse(cx, cy, rx * 0.92f, ry * 0.80f, 0xF6F3EA, 1f);       // interior
+        float iconoAncho = Math.max(9f, d * 0.17f);
+        for (int i = 0; i < capas.size(); i++) {
+            int fila = i / 4;
+            int col = i % 4;
+            int enFila = Math.min(4, capas.size() - fila * 4);
+            float ix = cx + (col - (enFila - 1) / 2f) * iconoAncho * 1.2f;
+            float iy = cy + ry * 0.15f + fila * iconoAncho * 0.55f;
+            icono(p, capas.get(i), ix, iy, iconoAncho);
+        }
     }
 
     /** Pizza vista desde arriba: masa, salsa, queso y los ingredientes repartidos por la superficie. */

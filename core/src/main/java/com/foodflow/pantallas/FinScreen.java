@@ -96,7 +96,8 @@ public class FinScreen extends PantallaBase {
                 p.texto("Día " + r.dia, topX + 52, fy, 0xFFF3D6, 0.55f);
                 p.texto("Entregados: " + r.entregados, topX + 150, fy, 0x8EE39B, 0.55f);
                 p.texto("Perdidos: " + r.perdidos, topX + 280, fy, 0xFF9A9A, 0.55f);
-                p.texto("Puntaje: " + r.puntaje, topX + 400, fy, 0xFFD166, 0.65f);
+                p.texto("Mesas: " + r.mesasAtendidas, topX + 400, fy, 0xBFD7FF, 0.55f);
+                p.texto("Puntaje: " + r.puntaje, topX + 520, fy, 0xFFD166, 0.65f);
             }
         }
 

@@ -4,25 +4,27 @@ package com.foodflow.logica;
  * Registro de una partida finalizada. Guarda las estadísticas del día
  * en que terminó el juego y su puntaje calculado.
  *
- * puntaje = 100 × entregados + 300 × (día − 1)
+ * puntaje = 100 × entregados + 300 × (día − 1) + 10 × mesas atendidas
  */
 public class RegistroPartida implements Comparable<RegistroPartida> {
     public final int dia;
     public final int entregados;
+    public final int mesasAtendidas;
     public final int perdidos;
     public final int monedas;
     public final int puntaje;
 
-    public RegistroPartida(int dia, int entregados, int perdidos, int monedas) {
+    public RegistroPartida(int dia, int entregados, int mesasAtendidas, int perdidos, int monedas) {
         this.dia = dia;
         this.entregados = entregados;
+        this.mesasAtendidas = mesasAtendidas;
         this.perdidos = perdidos;
         this.monedas = monedas;
-        this.puntaje = calcularPuntaje(dia, entregados);
+        this.puntaje = calcularPuntaje(dia, entregados, mesasAtendidas);
     }
 
-    private static int calcularPuntaje(int dia, int entregados) {
-        return 100 * entregados + 300 * (dia - 1);
+    private static int calcularPuntaje(int dia, int entregados, int mesasAtendidas) {
+        return 100 * entregados + 300 * (dia - 1) + 10 * mesasAtendidas;
     }
 
     /**
@@ -39,7 +41,8 @@ public class RegistroPartida implements Comparable<RegistroPartida> {
 
     @Override
     public String toString() {
-        return "Día " + dia + " | Entregados: " + entregados + " | Perdidos: " + perdidos
+        return "Día " + dia + " | Entregados: " + entregados
+                + " | Mesas atendidas: " + mesasAtendidas + " | Perdidos: " + perdidos
                 + " | Monedas: $" + monedas + " | Puntaje: " + puntaje;
     }
 }

@@ -33,6 +33,10 @@ public class Cliente implements Comparable<Cliente> {
     public boolean esVIP() { return nivel.esVIP(); }
 
     public void esperar(float dt) { restante -= dt; }
+    /** Quita una fraccion (0..1) de la paciencia maxima de golpe (p. ej. al cancelar un pedido). */
+    public void penalizar(float fraccion) {
+        restante = Math.max(0f, restante - pacienciaMax * fraccion);
+    }
     public boolean agotado() { return restante <= 0; }
     /** 1 = recién llegó, 0 = se va. */
     public float fraccionPaciencia() { return Math.max(0f, restante / pacienciaMax); }

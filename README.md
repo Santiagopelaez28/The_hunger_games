@@ -104,9 +104,10 @@ Reglas de los clientes VIP:
 Al terminar una partida (pantalla `FIN_JUEGO`), las estadísticas se guardan en un **árbol AVL** (`logica/ArbolAVL.java`) como un `RegistroPartida` con:
 - Día alcanzado
 - Entregados, perdidos y monedas
-- Puntaje = `100 × entregados + 300 × (día − 1)`
+- Mesas atendidas (pedidos entregados a clientes sentados en mesa)
+- Puntaje = `100 × entregados + 300 × (día − 1) + 10 × mesas atendidas`
 
-El árbol se ordena por **puntaje descendente** (mayor primero); si hay empate, gana el que llegó a un día mayor. En `FinScreen` se muestra el **Top 5** recorriendo el árbol en orden (derecha, nodo, izquierda) y deteniéndose en el quinto registro. Cada registro muestra día, entregados, perdidos y puntaje, con medalla de posición (1.º dorado, 2.º plateado, 3.º bronce).
+El árbol se ordena por **puntaje descendente** (mayor primero); si hay empate, gana el que llegó a un día mayor. En `FinScreen` se muestra el **Top 5** recorriendo el árbol en orden (derecha, nodo, izquierda) y deteniéndose en el quinto registro. Cada registro muestra día, entregados, perdidos, mesas atendidas y puntaje, con medalla de posición (1.º dorado, 2.º plateado, 3.º bronce).
 
 ## Imágenes (carpeta `assets/`)
 

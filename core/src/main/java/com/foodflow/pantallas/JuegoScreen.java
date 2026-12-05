@@ -57,7 +57,8 @@ public class JuegoScreen extends PantallaBase {
 
     // Botones del local (antes ocupaban la franja inferior junto a los ingredientes).
     private static final float TOMAR_X = 24f, TOMAR_Y = 44f, TOMAR_W = 240f, TOMAR_H = 50f;
-    private static final float RECETAS_X = 276f, RECETAS_Y = 44f, RECETAS_W = 180f, RECETAS_H = 50f;
+    private static final float CANCELAR_X = 276f, CANCELAR_Y = 44f, CANCELAR_W = 180f, CANCELAR_H = 50f;
+    private static final float RECETAS_X = 468f, RECETAS_Y = 44f, RECETAS_W = 180f, RECETAS_H = 50f;
 
     // Boton para salir de la pausa
     private static final float PAUSA_X = 380f, PAUSA_Y = 178f, PAUSA_W = 200f, PAUSA_H = 46f;
@@ -203,6 +204,11 @@ public class JuegoScreen extends PantallaBase {
             else if (puedeTomarPedido(m)) tomarPedido(m);
             return false;
         }
+        if (m.isPlatoListo() && m.enDestinoEntrega()
+                && dentro(toque, CANCELAR_X, CANCELAR_Y, CANCELAR_W, CANCELAR_H)) {
+            cancelarPedido(m);
+            return false;
+        }
         String idNodo = nodoEnClick();
         if (idNodo != null) {
             if (idNodo.equals(m.getNodoActual())) {
@@ -218,11 +224,13 @@ public class JuegoScreen extends PantallaBase {
         return false;
     }
 
-    /** Unified: cliente sentado en la mesa actual o primero de la cola, y sin pedido en curso. */
+    /** Unified: cliente sentado en la mesa actual o primero de la cola solo en el mostrador, y sin pedido en curso. */
     private boolean puedeTomarPedido(Mundo m) {
         if (m.getEstado() != Mundo.Estado.JUGANDO || m.estaViajando()
                 || m.getEnAtencion() != null || m.isPlatoListo()) return false;
-        return m.getClienteMesa(m.getNodoActual()) != null || !m.getCola().isEmpty();
+        String nodo = m.getNodoActual();
+        if (m.getClienteMesa(nodo) != null) return true;
+        return "mostrador".equals(nodo) && !m.getCola().isEmpty();
     }
 
     /** Boton unico: toma pedido de mesa si el chef esta en esa mesa, si no de la cola. */
@@ -245,6 +253,14 @@ public class JuegoScreen extends PantallaBase {
         if (!m.isPlatoListo() || !m.enDestinoEntrega()) return;
         Mundo.Entrega resultado = m.entregar();
         animServir = resultado == Mundo.Entrega.INCORRECTA ? -1f : 1f;
+    }
+
+    /** Cancela el plato listo, penaliza la paciencia del cliente y vuelve a la cocina. */
+    private void cancelarPedido(Mundo m) {
+        if (!m.isPlatoListo() || !m.enDestinoEntrega()) return;
+        if (!m.cancelarPedido()) return;
+        animServir = -1f;
+        m.iniciarViaje("cocina");
     }
 
     // ------------------------------------------------------------------ despensa
@@ -827,6 +843,10 @@ public class JuegoScreen extends PantallaBase {
         boolean activo = listo ? puedeEntregar : puedeTomar;
         int color = listo ? 0x6BCB77 : 0xF2B33D;
         p.boton(texto, TOMAR_X, TOMAR_Y, TOMAR_W, TOMAR_H, color, activo, activo);
+        // Cancelar solo se activa cuando el plato esta listo y el chef esta frente al cliente,
+        // igual que el boton de entregar.
+        p.boton("CANCELAR", CANCELAR_X, CANCELAR_Y, CANCELAR_W, CANCELAR_H,
+                0xD9534F, puedeEntregar, puedeEntregar);
 
         String pista;
         if (listo) {
@@ -837,6 +857,8 @@ public class JuegoScreen extends PantallaBase {
         } else if (puedeTomar) {
             pista = m.getClienteMesa(m.getNodoActual()) != null
                     ? "Cliente en esta mesa" : "Siguiente de la cola";
+        } else if (!m.getCola().isEmpty() && !"mostrador".equals(m.getNodoActual())) {
+            pista = "Ve al mostrador para atender la cola";
         } else {
             pista = "Sin clientes";
         }
@@ -957,6 +979,9 @@ public class JuegoScreen extends PantallaBase {
     /** Cocina propia, a pantalla completa: solo el plato (con su receta) y los ingredientes. */
     private void dibujarCocina(Pincel p, Mundo m, float t) {
         final float W = FoodFlowGame.ANCHO, H = FoodFlowGame.ALTO;
+        // Mantener actualizada la ventana de ingredientes incluso si se vuelve del recetario
+        // sin pasar por el restaurante (ahi es donde se repobla 'visibles').
+        actualizarVisibles(m);
         // Pared de azulejos, oscurecida para que el panel destaque
         p.imagenRepetida(juego.azulejoCocina, 0, 0, W, H, 0.85f, 0xDCDCD4);
         if (juego.azulejoCocina == null) p.degradado(0, 0, W, H, 0x4A3527, 0x6A4D38);

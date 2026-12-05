@@ -72,6 +72,7 @@ public class FoodFlowGame extends Game {
         RegistroPartida r = new RegistroPartida(
                 mundo.getDia(),
                 mundo.getEntregados(),
+                mundo.getMesasAtendidas(),
                 mundo.getPerdidos(),
                 mundo.getMonedas()
         );
