@@ -1,0 +1,7 @@
+Fuentes del juego (campo de distancia / SDF, formato BMFont para LibGDX)
+
+texto.fnt / texto.png     -> derivada de Nunito (peso ExtraBold, 800)  - SIL Open Font License 1.1 (ver OFL-Nunito.txt)
+titulo.fnt / titulo.png   -> derivada de Lilita One                     - SIL Open Font License 1.1 (ver OFL-LilitaOne.txt)
+
+Los atlas se generaron a partir de los .ttf originales (Google Fonts): glifos latinos basicos y extendidos,
+mas el punto medio (bullet), guiones, comillas y el euro.

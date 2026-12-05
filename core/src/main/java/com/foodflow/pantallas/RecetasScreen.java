@@ -72,7 +72,7 @@ public class RecetasScreen extends PantallaBase {
         for (String nombre : nombres) {
             if (Recetario.faltantes(nombre, despensa).isEmpty()) listas++;
         }
-        p.textoCentradoContorno("RECETARIO", 480, 574, 0xFFD166, 1.95f, 0x3A2410);
+        p.tituloCentradoContorno("RECETARIO", 480, 574, 0xFFD166, 1.75f, 0x3A2410);
         p.textoCentradoSombra("Cada cliente pide una receta completa: sigue el orden de la comanda",
                 480, 546, 0xFFF3D6, 0.78f);
         p.textoCentradoSombra("Con tu despensa puedes preparar " + listas + " de " + nombres.size() + " recetas",

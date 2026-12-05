@@ -415,43 +415,44 @@ public final class Dibujos {
                                         Ingrediente ing, boolean activo, String tecla) {
         boolean hover = activo && p.ratonDentro(x, y, w, h);
         float dy = hover ? 2f : 0f;
-        float alfa = activo ? 1f : 0.45f;
+        float cy = y + dy + h / 2f;
+        int base = activo ? (hover ? 0x4D5578 : 0x3E4566) : 0x2A2E40;
 
-        p.redondeado(x, y - 4f + dy, w, h, 11f, 0x05060A, 0.45f * alfa);
-        p.redondeado(x, y + dy - 1f, w, h + 2f, 12f, 0x171A26, alfa);
-        p.redondeado(x, y + dy, w, h, 11f, hover ? 0x454C66 : 0x373C51, alfa);
-        p.redondeado(x + 3f, y + dy + h * 0.48f, w - 6f, h * 0.45f, 8f, 0xFFFFFF,
-                (hover ? 0.14f : 0.07f) * alfa);
-        p.redondeado(x + 3f, y + dy + 2f, w - 6f, h * 0.26f, 8f, 0x0B0D15, 0.22f * alfa);
-        p.rect(x + 11f, y + dy + h - 2f, Math.max(0f, w - 22f), 1.2f, 0xFFFFFF, 0.18f * alfa);
+        p.sombraSuave(x + 1f, y - 3f + dy, w - 2f, h, activo ? 0.50f : 0.28f);
+        p.redondeado(x, y - 2.5f + dy, w, h, 11f, 0x0F111A);                       // canto inferior
+        p.redondeadoDegradado(x, y + dy, w, h, 11f, Pincel.mezclarRgb(base, 0x000000, 0.20f),
+                Pincel.mezclarRgb(base, 0xFFFFFF, 0.13f), 1f);
+        p.degradadoAlpha(x + 7f, y + dy + h * 0.5f, w - 14f, h * 0.5f - 2.5f, 0xFFFFFF, 0f, hover ? 0.14f : 0.07f);
+        p.rect(x + 11f, y + dy + h - 2f, Math.max(0f, w - 22f), 1.2f, 0xFFFFFF, activo ? 0.22f : 0.08f);
 
-        p.circulo(x + 24f, y + dy + h / 2f, 16f, 0x20232F, alfa);
-        p.circulo(x + 24f, y + dy + h / 2f, 14f, ing.getColor(), 0.20f * alfa);
-        p.setAlfa(alfa);
-        icono(p, ing, x + 24f, y + dy + h / 2f, 29f);
+        p.circulo(x + 24f, cy, 16f, 0x151824);
+        p.circulo(x + 24f, cy, 14f, Pincel.mezclarRgb(0x232738, ing.getColor(), activo ? 0.26f : 0.10f));
+        p.setAlfa(activo ? 1f : 0.55f);
+        icono(p, ing, x + 24f, cy, 29f);
         p.setAlfa(1f);
 
-        p.textoCentrado(texto, x + (w + 48f) / 2f, y + dy + h / 2f - 0.5f, 0xFFFFFF, 0.85f, alfa);
+        p.textoCentrado(texto, x + (w + 48f) / 2f, cy - 0.5f, activo ? 0xFFFFFF : 0x8E94AA, 0.85f);
         if (tecla != null) {
-            p.redondeado(x + w - 18f, y + dy + 3f, 14f, 11f, 3f, 0x11131B, 0.9f * alfa);
-            p.textoCentrado(tecla, x + w - 11f, y + dy + 8.5f, 0xD8DCEA, 0.52f, alfa);
+            p.redondeado(x + w - 18f, y + dy + 3f, 14f, 11f, 3f, 0x0D0F17, activo ? 0.92f : 0.60f);
+            p.textoCentrado(tecla, x + w - 11f, y + dy + 8.5f, activo ? 0xD8DCEA : 0x7A8096, 0.52f);
         }
     }
 
     // =====================================================================  ICONOS DE INTERFAZ
 
-    /** Barra de progreso redondeada con brillo. */
+    /** Barra de progreso redondeada con surco hundido, degradado y brillo. */
     public static void barra(Pincel p, float x, float y, float w, float h, float fraccion) {
         float f = Math.max(0f, Math.min(1f, fraccion));
         float r = h / 2f;
-        p.redondeado(x, y, w, h, r, 0x161821, 0.85f);
-        p.redondeado(x + 1f, y + 1f, w - 2f, h - 2f, Math.max(1f, r - 1f), 0x2E3142, 0.95f);
+        p.redondeado(x - 0.8f, y - 0.8f, w + 1.6f, h + 1.6f, r + 0.8f, 0x0A0B12, 0.85f);
+        p.redondeadoDegradado(x, y, w, h, r, 0x2C2F42, 0x171926, 1f);
         if (f <= 0.002f) return;
         int color = f > 0.5f ? 0x6BD66B : f > 0.25f ? 0xF2C230 : 0xFF6B6B;
         float fw = Math.min(w - 2f, Math.max(h - 2f, (w - 2f) * f));
-        p.redondeado(x + 1f, y + 1f, fw, h - 2f, Math.max(1f, r - 1f), color, 1f);
-        p.redondeado(x + 3f, y + h * 0.45f, Math.max(1f, fw - 5f), Math.max(1f, h * 0.28f),
-                Math.max(1f, h * 0.12f), 0xFFFFFF, 0.28f);
+        p.redondeadoDegradado(x + 1f, y + 1f, fw, h - 2f, Math.max(1f, r - 1f),
+                Pincel.mezclarRgb(color, 0x000000, 0.22f), Pincel.mezclarRgb(color, 0xFFFFFF, 0.22f), 1f);
+        p.redondeado(x + 3f, y + h * 0.50f, Math.max(1f, fw - 5f), Math.max(1f, h * 0.26f),
+                Math.max(1f, h * 0.12f), 0xFFFFFF, 0.30f);
     }
 
     public static void moneda(Pincel p, float cx, float cy, float r) {
@@ -990,7 +991,7 @@ public final class Dibujos {
         int pantalon = Pincel.mezclarRgb(a.getCamisa(), 0x1B1D26, 0.62f);
         int zapato = 0x2A2320;
 
-        p.elipse(cx, yPies + s * 0.06f, s * 1.18f, s * 0.28f, 0x090502, 0.28f);
+        p.manchaSuave(cx, yPies + s * 0.04f, s * 1.75f, s * 0.46f, 0x090502, 0.50f);
 
         // Piernas y zapatos
         p.redondeado(cx - s * 0.62f, yPies + s * 0.12f, s * 0.44f, s * 1.05f, s * 0.18f, pantalon);

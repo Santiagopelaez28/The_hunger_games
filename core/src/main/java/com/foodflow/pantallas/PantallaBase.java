@@ -39,6 +39,7 @@ public abstract class PantallaBase extends ScreenAdapter {
         raton.set(Gdx.input.getX(), Gdx.input.getY());
         juego.vista.unproject(raton);
         juego.pincel.setRaton(raton.x, raton.y);
+        juego.pincel.setEscalaPantalla(juego.vista.getScreenWidth() / juego.vista.getWorldWidth());
 
         ScreenUtils.clear(0.055f, 0.062f, 0.09f, 1f);
         juego.vista.apply();
@@ -46,9 +47,6 @@ public abstract class PantallaBase extends ScreenAdapter {
     }
 
     protected void terminarFrame() {
-        // pequeno fundido al entrar a cada pantalla
-        float f = Math.min(1f, tiempo / 0.30f);
-        if (f < 1f) juego.pincel.rect(0, 0, FoodFlowGame.ANCHO, FoodFlowGame.ALTO, 0x0B0D13, 1f - f);
         juego.pincel.terminar();
     }
 }

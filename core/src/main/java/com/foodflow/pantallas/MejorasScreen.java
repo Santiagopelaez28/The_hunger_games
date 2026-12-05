@@ -105,7 +105,7 @@ public class MejorasScreen extends PantallaBase {
         p.degradadoAlpha(0, 0, 960, 150, 0x100A18, 0.72f, 0f);
         p.halo(480, 520, 240, 0xB69CF2, 0.17f + 0.04f * (float) Math.sin(t * 1.8f));
 
-        p.textoCentradoContorno("MEJORAS PARA TU RESTAURANTE", 480, 555, 0xE6D7FF, 1.65f, 0x241633);
+        p.tituloCentradoContorno("MEJORAS PARA TU RESTAURANTE", 480, 555, 0xE6D7FF, 1.45f, 0x241633);
         p.textoCentradoSombra("Elige una mejora para hacer crecer tu negocio", 480, 520, 0xFFF3D6, 0.82f);
         p.textoCentrado("DIA " + m.getDia() + " COMPLETADO", 480, 488, 0xC9B4F5, 0.72f);
         p.texto("MONEDAS: $" + m.getMonedas(), 42, 474, 0xFFD166, 0.85f);

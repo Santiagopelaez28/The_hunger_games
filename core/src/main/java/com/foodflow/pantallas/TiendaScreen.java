@@ -77,7 +77,7 @@ public class TiendaScreen extends PantallaBase {
         p.halo(480, 540, 210, 0xFFB347, 0.24f + 0.04f * (float) Math.sin(t * 1.6f));
 
         // ---------------------------------------------------------- cabecera
-        p.textoCentradoContorno("DIA " + m.getDia() + " COMPLETADO", 480, 560, 0xFFD166, 1.85f, 0x3A2410);
+        p.tituloCentradoContorno("DIA " + m.getDia() + " COMPLETADO", 480, 560, 0xFFD166, 1.65f, 0x3A2410);
         p.textoCentradoSombra("Compra ingredientes nuevos para pedidos mas variados", 480, 522, 0xFFF3D6, 0.82f);
 
         // ---------------------------------------------------------- estadisticas

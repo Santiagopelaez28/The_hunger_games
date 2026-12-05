@@ -26,10 +26,18 @@ public class FoodFlowGame extends Game {
     public Texture fondoTienda;  // ilustracion de la despensa
     public Texture fondoFin;     // ilustracion del final de la partida
 
+    // Texturas repetibles del local (assets/*.png generadas para el apartado visual; todas opcionales)
+    public Texture sueloBaldosas;    // suelo del salon (suelo_baldosas.png)
+    public Texture paredFriso;       // pared con friso y zocalo (pared_friso.png)
+    public Texture azulejoCocina;    // azulejos de la cocina (azulejo_cocina.png)
+    public Texture aceroCepillado;   // encimera de acero de la cocina (acero_cepillado.png)
+    public Texture encimeraMarmol;   // tapa del mostrador (encimera_marmol.png)
+
     public Sound campana;        // sonido al atender (assets/campana.wav; opcional)
 
     public ArbolAVL arbolPartidas; // árbol AVL con el historial de partidas finalizadas
 
+    public Texture logoChef;        // logo reducido (assets/logo_chef.png) para menu y letreros; opcional
     public Texture logoRestaurante; // logo del restaurante para el letrero (assets/restaurante_logo.*; opcional)
 
     @Override
@@ -40,7 +48,13 @@ public class FoodFlowGame extends Game {
         fondoMenu = cargarFondo("fondo_menu");
         fondoTienda = cargarFondo("fondo_tienda");
         fondoFin = cargarFondo("fondo_fin");
+        sueloBaldosas = cargarFondo("suelo_baldosas");
+        paredFriso = cargarFondo("pared_friso");
+        azulejoCocina = cargarFondo("azulejo_cocina");
+        aceroCepillado = cargarFondo("acero_cepillado");
+        encimeraMarmol = cargarFondo("encimera_marmol");
         if (Gdx.files.internal("campana.wav").exists()) campana = Gdx.audio.newSound(Gdx.files.internal("campana.wav"));
+        logoChef = cargarFondo("logo_chef");
         logoRestaurante = cargarFondo("restaurante_logo");
         if (logoRestaurante == null && Gdx.files.internal("Restaurante_logo.png").exists()) {
             logoRestaurante = cargarTextura("Restaurante_logo.png");
@@ -67,8 +81,13 @@ public class FoodFlowGame extends Game {
     /** Carga assets/nombre.jpg, .png o .webp. Si falta, el juego sigue con un color liso en su lugar. */
     private Texture cargarFondo(String nombre) {
         String[] extensiones = {".jpg", ".jpeg", ".png", ".webp"};
-        for (String ext : extensiones) {
-            if (Gdx.files.internal(nombre + ext).exists()) return cargarTextura(nombre + ext);
+        // Se prueba tal cual y con la primera letra en mayuscula (Nubes.jpg, Madera.jpg): en Linux y macOS
+        // los nombres distinguen mayusculas y antes esas imagenes no se encontraban.
+        String capitalizado = Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
+        for (String base : new String[]{nombre, capitalizado}) {
+            for (String ext : extensiones) {
+                if (Gdx.files.internal(base + ext).exists()) return cargarTextura(base + ext);
+            }
         }
         System.err.println("FoodFlow: no se encontro assets/" + nombre + " (se usara un color liso)");
         return null;
@@ -94,6 +113,12 @@ public class FoodFlowGame extends Game {
         if (fondoMenu != null) fondoMenu.dispose();
         if (fondoTienda != null) fondoTienda.dispose();
         if (fondoFin != null) fondoFin.dispose();
+        if (logoChef != null) logoChef.dispose();
+        if (sueloBaldosas != null) sueloBaldosas.dispose();
+        if (paredFriso != null) paredFriso.dispose();
+        if (azulejoCocina != null) azulejoCocina.dispose();
+        if (aceroCepillado != null) aceroCepillado.dispose();
+        if (encimeraMarmol != null) encimeraMarmol.dispose();
         if (campana != null) campana.dispose();
         if (logoRestaurante != null) logoRestaurante.dispose();
     }

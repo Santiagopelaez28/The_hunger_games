@@ -40,6 +40,15 @@ public class Mundo {
     private final ColaPrioridad<Cliente> cola = new ColaPrioridad<>();
     private final Stack<Ingrediente> plato = new Stack<>();
     private Cliente enAtencion;
+    /** true cuando el plato ya coincide con la receta y espera ser llevado al cliente. */
+    private boolean platoListo = false;
+
+    /** Clientes sentados en las mesas activas (id de nodo -> cliente). */
+    private final java.util.Map<String, Cliente> clientesMesa = new java.util.LinkedHashMap<>();
+    /** Mesa del cliente actualmente en atencion (null si viene de la cola/mostrador). */
+    private String mesaEnAtencion = null;
+    /** Ultimo nodo visitado por el chef, para saber si esta frente a una mesa. */
+    private String ultimoNodo = "estacion";
 
     private Estado estado = Estado.JUGANDO;
     private int dia = 1;
@@ -61,6 +70,15 @@ public class Mundo {
     private int vipsEsteDia = 0;                        // cuantos VIPs se han generado hoy
     private boolean ultimoFueVIP = false;               // evita que dos VIPs lleguen uno tras otro
 
+    // ---------------------------------------------------------------- grafo del restaurante y desplazamientos
+    private final Grafo grafo = new Grafo();
+    private String nodoActual = "estacion";
+    private String nodoOrigenViaje = null;
+    private String nodoDestinoViaje = null;
+    private float tiempoViajeTotal = 0f;
+    private float tiempoViajeRestante = 0f;
+    private List<String> caminoViaje = List.of();
+
     // ---------------------------------------------------------------- sistema de mejoras
     private final ArbolMejoras arbolMejoras = new ArbolMejoras();
     private final List<Mejora> ofertasMejoras = new ArrayList<>();
@@ -70,10 +88,65 @@ public class Mundo {
     public Mundo() { this(System.nanoTime()); }
     public Mundo(long semilla) {
         this.rnd = new Random(semilla);
-        // El restaurante abre con tres clientes esperando: la cola puede pasar de cinco puestos.
+        construirGrafo();
+        // Apertura mas tranquila: solo un cliente en cola y uno en mesa.
         recibirCliente();
-        recibirCliente();
-        recibirCliente();
+        sentarClienteEnMesaLibre();
+    }
+
+    /** Construye el grafo del restaurante: estacion principal, ocho mesas, cocina y mostrador. */
+    private void construirGrafo() {
+        // Nodo principal (estacion de juego), en el pasillo central
+        grafo.agregarNodo(new Grafo.Nodo("estacion", "Estacion", Grafo.Tipo.ESTACION));
+        grafo.getNodo("estacion").x = 470f;
+        grafo.getNodo("estacion").y = 285f;
+
+        // Cocina y mostrador: estaciones a 1 segundo desde la estacion principal.
+        // La cocina tiene su propia puerta en la pared izquierda y el mostrador
+        // queda detras de las dos filas de espera.
+        grafo.agregarNodo(new Grafo.Nodo("cocina", "Cocina", Grafo.Tipo.COCINA));
+        grafo.getNodo("cocina").x = 120f;
+        grafo.getNodo("cocina").y = 260f;
+        grafo.agregarNodo(new Grafo.Nodo("mostrador", "Mostrador", Grafo.Tipo.MOSTRADOR));
+        grafo.getNodo("mostrador").x = 222f;
+        grafo.getNodo("mostrador").y = 470f;
+
+        // Seis mesas desde el dia inicial, en la zona baja del salon.
+        // Las mesas 7 y 8 se activan con la mejora sala_ampliada.
+        float[][] posicionesMesas = {
+                {520f, 350f}, {700f, 350f}, {880f, 350f},
+                {520f, 230f}, {700f, 230f}, {880f, 230f},
+                {520f, 120f}, {700f, 120f}
+        };
+        for (int i = 0; i < posicionesMesas.length; i++) {
+            String id = "mesa" + (i + 1);
+            Grafo.Nodo n = new Grafo.Nodo(id, "Mesa " + (i + 1), Grafo.Tipo.MESA);
+            n.x = posicionesMesas[i][0];
+            n.y = posicionesMesas[i][1];
+            grafo.agregarNodo(n);
+        }
+
+        // Arcos: tiempo en segundos para caminar entre areas.
+        // La mesa mas cercana esta a 3 segundos; cocina y mostrador a 1 segundo.
+        grafo.agregarArcoDoble("estacion", "cocina", 1f);
+        grafo.agregarArcoDoble("estacion", "mostrador", 1f);
+        grafo.agregarArcoDoble("estacion", "mesa1", 3f);
+        grafo.agregarArcoDoble("estacion", "mesa4", 4f);
+        // Pasillo que une las mesas (Dijkstra encuentra la ruta mas corta entre cualquiera de ellas)
+        grafo.agregarArcoDoble("mesa1", "mesa2", 2f);
+        grafo.agregarArcoDoble("mesa2", "mesa3", 2f);
+        grafo.agregarArcoDoble("mesa3", "mesa4", 2f);
+        grafo.agregarArcoDoble("mesa4", "mesa5", 2f);
+        grafo.agregarArcoDoble("mesa5", "mesa6", 2f);
+        grafo.agregarArcoDoble("cocina", "mesa5", 2f);
+        grafo.agregarArcoDoble("mostrador", "mesa6", 2f);
+        grafo.agregarArcoDoble("cocina", "mostrador", 2f);
+
+        // Mesas adicionales (se activan con la mejora sala_ampliada)
+        grafo.agregarArcoDoble("estacion", "mesa7", 5f);
+        grafo.agregarArcoDoble("estacion", "mesa8", 6f);
+        grafo.agregarArcoDoble("mesa6", "mesa7", 2f);
+        grafo.agregarArcoDoble("mesa7", "mesa8", 2f);
     }
 
     // ---------------------------------------------------------------- avance del tiempo
@@ -82,17 +155,42 @@ public class Mundo {
 
     /** Avanza el juego dt segundos. Llamar una vez por frame. */
     public void actualizar(float dt) {
-        if (estado != Estado.JUGANDO || dt <= 0f) return;
+        if (dt <= 0f) return;
+        if (estado != Estado.JUGANDO) {
+            nodoOrigenViaje = null;
+            nodoDestinoViaje = null;
+            tiempoViajeTotal = 0f;
+            tiempoViajeRestante = 0f;
+            caminoViaje = List.of();
+            return;
+        }
         if (tiempoMensaje > 0f) tiempoMensaje = Math.max(0f, tiempoMensaje - dt);
 
-        // Llegadas (solo mientras dure el día)
+        // Desplazamiento entre nodos del restaurante (el tiempo del dia transcurre normalmente)
+        if (nodoDestinoViaje != null) {
+            tiempoViajeRestante = Math.max(0f, tiempoViajeRestante - dt);
+            if (tiempoViajeRestante <= 0f) {
+                String llegado = nodoDestinoViaje;
+                nodoOrigenViaje = null;
+                nodoDestinoViaje = null;
+                tiempoViajeTotal = 0f;
+                tiempoViajeRestante = 0f;
+                caminoViaje = List.of();
+                nodoActual = llegado;
+                ultimoNodo = llegado;
+                avisar("Llegaste a " + nombreNodo(llegado));
+            }
+        }
+
+        // Llegadas (solo mientras dure el día). Parte van a la cola y parte a mesas.
         if (tiempoDia > 0) {
             tiempoDia = Math.max(0f, tiempoDia - dt);
             tiempoTranscurridoDia += dt;
             relojLlegada -= dt;
             while (relojLlegada <= 0f && estado == Estado.JUGANDO && tiempoDia > 0f) {
                 relojLlegada += intervaloLlegada();
-                recibirCliente();
+                if (rnd.nextFloat() < 0.45f) sentarClienteEnMesaLibre();
+                else recibirCliente();
             }
         }
 
@@ -105,11 +203,26 @@ public class Mundo {
             }
         }
 
+        // Paciencia de los clientes sentados en mesas
+        for (java.util.Iterator<java.util.Map.Entry<String, Cliente>> it = clientesMesa.entrySet().iterator();
+             it.hasNext();) {
+            java.util.Map.Entry<String, Cliente> e = it.next();
+            Cliente c = e.getValue();
+            c.esperar(dt);
+            if (c.agotado()) {
+                it.remove();
+                perderCliente("Un cliente de mesa se canso de esperar");
+                if (estado == Estado.FIN_JUEGO) return;
+            }
+        }
+
         // Paciencia del cliente que se está atendiendo
         if (enAtencion != null) {
             enAtencion.esperar(dt);
             if (enAtencion.agotado()) {
                 enAtencion = null;
+                mesaEnAtencion = null;
+                platoListo = false;
                 plato.clear();
                 perderCliente("Se agoto la paciencia del cliente en atencion");
                 if (estado == Estado.FIN_JUEGO) return;
@@ -118,7 +231,7 @@ public class Mundo {
 
         // Al terminar el tiempo, se espera a que no queden clientes y se pasa a mejoras.
         if (estado == Estado.JUGANDO && tiempoDia <= 0f
-                && cola.isEmpty() && enAtencion == null) {
+                && cola.isEmpty() && clientesMesa.isEmpty() && enAtencion == null) {
             estado = Estado.MEJORAS;
             generarOfertasMejoras();
         }
@@ -174,13 +287,99 @@ public class Mundo {
         Cliente c = cola.poll();
         if (c == null) { avisar("No hay clientes esperando"); return false; }
         enAtencion = c;
+        mesaEnAtencion = null;
+        platoListo = false;
         plato.clear();
         return true;
     }
 
+    /**
+     * Toma el pedido del cliente que haya enfrente del chef: primero un cliente de
+     * mesa (si el chef esta en esa mesa), y si no, el primero de la cola.
+     */
+    public boolean tomarPedido() {
+        if (estado != Estado.JUGANDO) return false;
+        if (enAtencion != null) { avisar("Termina primero el pedido actual"); return false; }
+        String nodo = estaViajando() ? nodoDestinoViaje : nodoActual;
+        Cliente mesa = clientesMesa.get(nodo);
+        if (mesa != null) {
+            clientesMesa.remove(nodo);
+            enAtencion = mesa;
+            mesaEnAtencion = nodo;
+            platoListo = false;
+            plato.clear();
+            avisar("Pedido de " + nombreNodo(nodo) + " tomado");
+            return true;
+        }
+        return atenderSiguiente();
+    }
+
+    /** Cliente sentado en una mesa concreta, o null. */
+    public Cliente getClienteMesa(String idMesa) { return clientesMesa.get(idMesa); }
+
+    /** Copia de clientes sentados en mesas por id de mesa. */
+    public java.util.Map<String, Cliente> getClientesMesa() {
+        return new java.util.LinkedHashMap<>(clientesMesa);
+    }
+
+    /** Mesa del cliente en atencion, o null si viene de la cola. */
+    public String getMesaEnAtencion() { return mesaEnAtencion; }
+
+    /** true si el plato ya fue marcado como listo y espera ser entregado. */
+    public boolean isPlatoListo() { return platoListo; }
+
+    /** true si el plato coincide con la receta y todavia no se marco como listo. */
+    public boolean puedeMarcarPlatoListo() {
+        if (estado != Estado.JUGANDO || enAtencion == null || platoListo) return false;
+        return !plato.isEmpty()
+                && plato.size() == enAtencion.getReceta().size()
+                && platoCoincide();
+    }
+
+    /** Marca el plato como listo: desde aqui se lleva al cliente correspondiente. */
+    public boolean marcarPlatoListo() {
+        if (!puedeMarcarPlatoListo()) return false;
+        platoListo = true;
+        avisar("Plato listo: llevalo a " + nombreNodo(getDestinoEntrega()));
+        return true;
+    }
+
+    /** Nodo al que hay que llevar el plato: la mesa del cliente o el mostrador. */
+    public String getDestinoEntrega() {
+        if (enAtencion == null) return null;
+        return mesaEnAtencion != null ? mesaEnAtencion : "mostrador";
+    }
+
+    /** true si el chef esta frente al cliente correcto y no se esta desplazando. */
+    public boolean enDestinoEntrega() {
+        String destino = getDestinoEntrega();
+        return destino != null && !estaViajando() && destino.equals(nodoActual);
+    }
+
+    /** Sentar un cliente en una mesa libre; devuelve el id de la mesa o null. */
+    private String sentarClienteEnMesaLibre() {
+        String libre = null;
+        for (int i = 1; i <= getNumMesas(); i++) {
+            String id = "mesa" + i;
+            if (!clientesMesa.containsKey(id)) { libre = id; break; }
+        }
+        if (libre == null) return null;
+        Receta receta = elegirReceta();
+        boolean disponibleVIP = tiempoTranscurridoDia >= TIEMPO_MINIMO_VIP && !ultimoFueVIP;
+        NivelCliente nivel = disponibleVIP ? decidirNivelVIP() : NivelCliente.COMUN;
+        Aspecto aspecto = (nivel != NivelCliente.COMUN) ? Aspecto.vip(rnd, nivel) : Aspecto.aleatorio(rnd);
+        float pacienciaCliente = paciencia() * multiplicadorPaciencia();
+        if (nivel.esVIP()) pacienciaCliente *= 1.25f;
+        Cliente c = new Cliente(siguienteNumero++, receta, pacienciaCliente, aspecto, nivel);
+        clientesMesa.put(libre, c);
+        ultimoFueVIP = (nivel != NivelCliente.COMUN);
+        if (nivel != NivelCliente.COMUN) vipsEsteDia++;
+        return libre;
+    }
+
     /** Apila un ingrediente en el plato. */
     public boolean agregarIngrediente(Ingrediente ingrediente) {
-        if (estado != Estado.JUGANDO || enAtencion == null) return false;
+        if (estado != Estado.JUGANDO || enAtencion == null || platoListo) return false;
         if (!disponibles.contiene(ingrediente)) return false;
         if (plato.size() >= MAX_PLATO) { avisar("El plato esta lleno"); return false; }
         plato.push(ingrediente);
@@ -189,7 +388,7 @@ public class Mundo {
 
     /** Quita el último ingrediente apilado. */
     public boolean deshacer() {
-        if (estado != Estado.JUGANDO || plato.isEmpty()) return false;
+        if (estado != Estado.JUGANDO || plato.isEmpty() || platoListo) return false;
         plato.pop();
         return true;
     }
@@ -197,9 +396,19 @@ public class Mundo {
     /** Entrega el plato al cliente en atención y lo compara con su receta. */
     public Entrega entregar() {
         if (estado != Estado.JUGANDO || enAtencion == null) return Entrega.SIN_CLIENTE;
+        if (!platoListo) {
+            avisar("Marca LISTO en la cocina antes de entregar");
+            return Entrega.SIN_CLIENTE;
+        }
+        if (!enDestinoEntrega()) {
+            avisar("Lleva el plato a " + nombreNodo(getDestinoEntrega()));
+            return Entrega.SIN_CLIENTE;
+        }
         Cliente c = enAtencion;
         boolean correcto = plato.size() == c.getReceta().size() && platoCoincide();
         enAtencion = null;
+        mesaEnAtencion = null;
+        platoListo = false;
         if (correcto) {
             int propina = Math.round(c.fraccionPaciencia() * 4f);
             int pagoBase = c.pagoBase() + propina;
@@ -244,6 +453,11 @@ public class Mundo {
         relojLlegada = 1f;
         vipsEsteDia = 0;   // nuevo día: se reinicia el mínimo de VIPs
         ultimoFueVIP = false; // nuevo día: se puede volver a generar VIPs
+        clientesMesa.clear();
+        mesaEnAtencion = null;
+        enAtencion = null;
+        plato.clear();
+        platoListo = false;
         estado = Estado.JUGANDO;
         avisar("Dia " + dia);
         return true;
@@ -427,8 +641,83 @@ public class Mundo {
     }
 
     public int getCapacidadCola() {
-        return CAPACIDAD_COLA
-                + (mejorasActivas.contains("sala_ampliada") ? 2 : 0);
+        return CAPACIDAD_COLA;
+    }
+
+    /** Grafo del restaurante: estacion, mesas, cocina y mostrador. */
+    public Grafo getGrafo() { return grafo; }
+
+    /** Nodo en el que se encuentra el chef ahora mismo. */
+    public String getNodoActual() { return nodoActual; }
+
+    /** true mientras el chef se desplaza entre dos nodos. */
+    public boolean estaViajando() { return nodoDestinoViaje != null; }
+
+    /** Nodo desde el que partio el desplazamiento actual. */
+    public String getNodoOrigenViaje() { return nodoOrigenViaje; }
+
+    /** Nodo al que se dirige el desplazamiento actual. */
+    public String getNodoDestinoViaje() { return nodoDestinoViaje; }
+
+    /** Duracion total en segundos del desplazamiento actual. */
+    public float getTiempoViajeTotal() { return tiempoViajeTotal; }
+
+    /** Segundos que faltan para terminar el desplazamiento actual. */
+    public float getTiempoViajeRestante() { return tiempoViajeRestante; }
+
+    /** Progreso 0..1 del desplazamiento actual. */
+    public float getProgresoViaje() {
+        if (tiempoViajeTotal <= 0f) return 1f;
+        return 1f - Math.max(0f, Math.min(1f, tiempoViajeRestante / tiempoViajeTotal));
+    }
+
+    /** Camino actual (lista de ids de nodo) mientras se viaja. */
+    public List<String> getCaminoViaje() { return caminoViaje; }
+
+    /** Nombre legible de un nodo. */
+    public String nombreNodo(String id) {
+        Grafo.Nodo n = grafo.getNodo(id);
+        return n == null ? id : n.nombre;
+    }
+
+    /** true si la mesa dada esta activa (dentro de las mesas disponibles hoy). */
+    public boolean mesaActiva(String id) {
+        if (!id.startsWith("mesa")) return true;
+        try {
+            int num = Integer.parseInt(id.substring(4));
+            return num <= getNumMesas();
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** Cantidad de mesas disponibles hoy (6 iniciales + 2 con la mejora sala_ampliada). */
+    public int getNumMesas() {
+        return 6 + (mejorasActivas.contains("sala_ampliada") ? 2 : 0);
+    }
+
+    /**
+     * Intenta iniciar un desplazamiento hacia el nodo indicado.
+     * Usa Dijkstra para saber cuanto tarda el camino mas corto.
+     */
+    public boolean iniciarViaje(String destinoId) {
+        if (estado != Estado.JUGANDO || estaViajando()) return false;
+        Grafo.Nodo destino = grafo.getNodo(destinoId);
+        if (destino == null) return false;
+        if (destinoId.equals(nodoActual)) return false;
+        if (destino.tipo == Grafo.Tipo.MESA && !mesaActiva(destinoId)) return false;
+
+        List<String> camino = grafo.caminoMasCorto(nodoActual, destinoId);
+        if (camino == null || camino.size() < 2) return false;
+
+        float total = grafo.distancia(nodoActual, destinoId);
+        nodoOrigenViaje = nodoActual;
+        nodoDestinoViaje = destinoId;
+        tiempoViajeTotal = total;
+        tiempoViajeRestante = total;
+        caminoViaje = camino;
+        avisar("Viajando a " + destino.nombre + " (" + (int) Math.ceil(total) + " s)");
+        return true;
     }
 
     public float getDuracionDiaTotal() {
@@ -463,8 +752,8 @@ public class Mundo {
 
     /** Dificultad: cada día llegan más rápido y con menos paciencia. */
     private float intervaloLlegada() {
-        float base = Math.max(4f, 10f - 0.8f * (dia - 1));
-        return Math.max(2.5f, base * multiplicadorLlegadas());
+        float base = Math.max(6f, 15f - 1f * (dia - 1));
+        return Math.max(4f, base * multiplicadorLlegadas());
     }
     private float paciencia() {
         float base = Math.max(20f, 45f - 4f * (dia - 1));

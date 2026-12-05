@@ -44,7 +44,7 @@ cliente pase al mostrador y revele su pedido.
   - `logica/Mundo`: constantes de dificultad, lógica de llegada de clientes (VIP y comunes) y entrega de pedidos.
   - `logica/ColaPrioridad`: montículo min-heap para la cola de clientes por prioridad VIP.
   - `logica/RegistroPartida` y `logica/ArbolAVL`: historial y Top 5 de mejores partidas.
-- `pantallas/`: Menú, Juego, Tienda, Recetas y Fin. `ui/Pincel`: dibuja rectángulos, círculos y texto.
+- `pantallas/`: Menú, Juego, Tienda, Recetas y Fin. `ui/Pincel`: dibuja rectángulos, círculos, degradados, sombras suaves, brillos y texto.
 - `ui/Dibujos`: dibuja los clientes, las hamburguesas (capa por capa), las pizzas, los hotdogs y los iconos de ingredientes.
 - `modelo/Aspecto`: cómo se ve cada cliente (piel, pelo, peinado, camisa, accesorio). Se sortea al llegar.
 - `modelo/Receta` y `modelo/TipoPlato`: nombre, tipo de plato e ingredientes en orden.
@@ -115,9 +115,13 @@ El árbol se ordena por **puntaje descendente** (mayor primero); si hay empate, 
 - `fondo_menu.png`: ilustración del menú principal (diner al atardecer).
 - `fondo_tienda.png`: despensa de la tienda entre días.
 - `fondo_fin.png`: calle de noche para la pantalla final.
-- `restaurante_logo.*`: logo del restaurante que se muestra en el letrero del mostrador (opcional; si falta, se pinta un color liso).
+- `restaurante_logo.*`: logo original del restaurante (opcional).
+- `logo_chef.png`: versión reducida del logo (300 px) que se muestra en el menú y en la pausa (opcional).
+- `suelo_baldosas.png`, `pared_friso.png`, `encimera_marmol.png`: texturas repetibles del salón (suelo de baldosas, pared con friso y tapa del mostrador).
+- `azulejo_cocina.png`, `acero_cepillado.png`: texturas repetibles de la cocina (pared de azulejos y encimera de acero).
+- `fuentes/texto.*` y `fuentes/titulo.*`: fuentes de campo de distancia (SDF) generadas desde **Nunito ExtraBold** (texto) y **Lilita One** (títulos), ambas con licencia SIL Open Font License 1.1.
 
-Para cambiarlas, reemplaza el archivo con el mismo nombre (en minúsculas) o edita los nombres en `FoodFlowGame.create()`.
+Para cambiarlas, reemplaza el archivo con el mismo nombre o edita los nombres en `FoodFlowGame.create()`. Se buscan tal cual y con la primera letra en mayúscula (`Nubes.jpg`, `Madera.jpg`), así que también funcionan en Linux y macOS.
 Se ajustan al área sin deformarse y se recortan para cubrir su espacio.
 Si una imagen falta, el juego usa un color liso y sigue funcionando.
 
@@ -127,7 +131,9 @@ La ventana arranca en modo `960 x 540` y el juego se dibuja en `960 x 600` (3:2)
 
 ## Notas
 
-- Los textos se renderizan con la fuente incluida en LibGDX (filtro cercano, sin alisado borroso). Cubre caracteres latinos básicos, incluida la eñe y las tildes del español; si se quiere una fuente distinta, agrega una `.ttf` a `assets/` y cárgala en `Pincel`.
+- Los textos usan fuentes de **campo de distancia** (`assets/fuentes/`) dibujadas con un pequeño shader en `Pincel`: se ven nítidos a cualquier tamaño y permiten contornos limpios. Cubren el latín básico y extendido (eñe, tildes, ¿ ¡ y •). Si esos archivos faltan, `Pincel` vuelve a la fuente por defecto de LibGDX y el juego sigue funcionando.
+- Para cambiar la tipografía: genera otro par `.fnt` + `.png` con el mismo formato (cualquier herramienta que exporte BMFont con efecto *distance field*, p. ej. Hiero) y ajusta los tamaños en `Pincel.cargarFuentes()`.
+- Los degradados usan colores por vértice (sin bandas) y las sombras y resplandores usan texturas suaves generadas al iniciar; `Pincel.panel`, `boton`, `botonCuerpo`, `sombraSuave`, `halo`, `manchaSuave`, `haz` y `vineta` son las piezas reutilizables.
 - La interfaz, los clientes, el chef y la comida se dibujan con formas; los fondos son imágenes. La cara de cada cliente cambia con su paciencia: sonríe, se pone serio y se enoja.
 - El chef ocupa un puesto fijo detras del mostrador y no se mueve horizontalmente; su silueta (toque alto) se asemeja al del logo del restaurante. Al pulsar ATENDER suena una campana y el cliente se acerca al mostrador. Los clientes de la cola se reparten en dos filas para que quepan los 10. Un mostrador vertical blanco separa al chef de los clientes.
 - El primer Pan del plato es la base; cualquier otro Pan se dibuja como tapa con ajonjolí.

@@ -55,7 +55,7 @@ public final class ArbolMejoras {
                 "Cada pedido genera\n20% mas monedas.",
                 450, Mejora.Tipo.COSTOSA));
         insertar(new Mejora("sala_ampliada", "Sala de espera ampliada",
-                "Puedes tener dos clientes\nmas esperando en la cola.",
+                "El restaurante cuenta con dos mesas\nmas para atender clientes.",
                 500, Mejora.Tipo.COSTOSA));
     }
 

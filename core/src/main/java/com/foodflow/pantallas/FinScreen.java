@@ -50,7 +50,7 @@ public class FinScreen extends PantallaBase {
         }
 
         // ---------------------------------------------------------- resultado
-        p.textoCentradoContorno("FIN DEL JUEGO", 480, 540, 0xFF8A7A, 2.45f, 0x2A0E0E);
+        p.tituloCentradoContorno("FIN DEL JUEGO", 480, 540, 0xFF8A7A, 2.25f, 0x2A0E0E);
         p.textoCentradoSombra("Llegaste al dia " + m.getDia(), 480, 500, 0xFFF3D6, 1.05f);
 
         String frase;

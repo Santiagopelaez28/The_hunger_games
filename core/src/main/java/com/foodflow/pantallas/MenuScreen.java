@@ -64,9 +64,16 @@ public class MenuScreen extends PantallaBase {
         dibujarCliente(p, 150, 214 + bob0, 40, clientes[0], Catalogo.QUESO, t, 1f);
         dibujarCliente(p, 810, 214 + bob1, 40, clientes[1], Catalogo.TOMATE, t, 0.55f);
 
+        // ---------------------------------------------------------- logo del restaurante
+        if (juego.logoChef != null) {
+            p.halo(82, 545, 72, 0xFFD58A, 0.30f);
+            p.manchaSuave(82, 502, 34, 7, 0x000000, 0.35f);
+            p.imagenAjustando(juego.logoChef, 40, 504, 84, 86, 0xB0402F);
+        }
+
         // ---------------------------------------------------------- titulo
-        p.textoCentradoContorno("THE", 480, 559, 0xFFE7A3, 0.95f, 0x3A2410);
-        p.textoCentradoContorno("HUNGER GAMES", 480, 513, 0xFFD166, 2.85f, 0x3A2410);
+        p.tituloCentradoContorno("THE", 480, 559, 0xFFE7A3, 0.95f, 0x3A2410);
+        p.tituloCentradoContorno("HUNGER GAMES", 480, 513, 0xFFD166, 2.6f, 0x3A2410);
         p.redondeado(340, 483, 280, 5, 2.5f, 0xF2B33D, 0.92f);
         p.rectRotado(480, 485.5f, 12, 12, 45f, 0xFFE7A3, 1f);
         p.textoCentradoContorno("Atiende, cocina y entrega antes de que se acabe la paciencia",
@@ -75,19 +82,12 @@ public class MenuScreen extends PantallaBase {
         // ---------------------------------------------------------- boton JUGAR
         float bx = 366, by = 382, bw = 228, bh = 60;
         boolean hover = p.ratonDentro(bx, by, bw, bh);
-        float pulso = 0.5f + 0.5f * (float) Math.sin(t * 3.2f);
-        p.halo(480, by + bh / 2f, 148 + pulso * 10f, 0xFFC94A, 0.18f + 0.14f * pulso);
-        p.redondeado(bx, by - 6, bw, bh, 20, 0x080502, 0.50f);
-        p.redondeado(bx, by - 2, bw, bh, 20, 0xB97712, 1f);
-        p.redondeado(bx, by, bw, bh, 20, hover ? 0xFFD36B : 0xFFC24A, 1f);
-        p.redondeado(bx + 4, by + bh * 0.46f, bw - 8, bh * 0.48f, 16, 0xFFFFFF, hover ? 0.20f : 0.13f);
-        p.redondeado(bx + 4, by + 3, bw - 8, bh * 0.26f, 16, 0xB97712, 0.32f);
-        p.rect(bx + 22, by + bh - 3, bw - 44, 2f, 0xFFFFFF, 0.42f);
-        float icx = bx + 52, icy = by + bh / 2f;
+        float dy = p.botonCuerpo(bx, by, bw, bh, hover ? 0xFFD36B : 0xFFC24A, true, true);
+        float icx = bx + 52, icy = by + dy + bh / 2f;
         for (int i = 0; i < 5; i++) {
             p.rect(icx - 8 + i * 4, icy - (10 - i * 2), 4, 20 - i * 4, 0x3A2708, 0.92f);
         }
-        p.textoCentrado("JUGAR", bx + bw / 2f + 14, by + bh / 2f + 1, 0x3A2708, 1.55f);
+        p.tituloCentrado("JUGAR", bx + bw / 2f + 14, by + dy + bh / 2f + 1, 0x3A2708, 1.4f);
         p.textoCentradoSombra("Click o ENTER para empezar", 480, 364, 0xFFF3D6, 0.78f);
         p.textoCentradoSombra("Compra ingredientes nuevos entre un dia y otro", 480, 340, 0xE8D7A8, 0.74f);
 
