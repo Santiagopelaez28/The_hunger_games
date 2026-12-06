@@ -13,7 +13,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.Stack;
@@ -838,6 +841,51 @@ public class Mundo {
     public int getNumMesas() {
         // Hay 8 nodos de mesa definidos en el grafo (mesa1..mesa8).
         return Math.min(8, 6 + (mejorasActivas.contains("sala_ampliada") ? 2 : 0) + mesasExtrasTemporales);
+    }
+
+    // ---------------------------------------------------------------- conjuntos de estado de mesas
+
+    /** Mesas con cliente: sentadas esperando, siendo atendidas o comiendo. */
+    public Set<String> getMesasOcupadas() {
+        Set<String> ocupadas = new LinkedHashSet<>(clientesMesa.keySet());
+        if (mesaEnAtencion != null) ocupadas.add(mesaEnAtencion);
+        return ocupadas;
+    }
+
+    /** Mesa en la que el chef está tomando el pedido ahora (una o ninguna). */
+    public Set<String> getMesasAtendiendo() {
+        Set<String> atendiendo = new LinkedHashSet<>();
+        if (mesaEnAtencion != null) atendiendo.add(mesaEnAtencion);
+        return atendiendo;
+    }
+
+    /** Mesas cuyo cliente ya recibió el pedido y sigue sentado comiendo. */
+    public Set<String> getMesasComiendo() {
+        return new LinkedHashSet<>(mesasDespedida.keySet());
+    }
+
+    /** Mesas activas libres (sin cliente): todas las activas menos las ocupadas (diferencia). */
+    public Set<String> getMesasLibres() {
+        Set<String> todas = new LinkedHashSet<>();
+        for (int i = 1; i <= getNumMesas(); i++) todas.add("mesa" + i);
+        Set<String> libres = new LinkedHashSet<>(todas);
+        libres.removeAll(getMesasOcupadas());
+        return libres;
+    }
+
+    /** Mesas ocupadas que aún esperan que se les tome el pedido:
+     *  ocupadas - atendiendo - comiendo (diferencia). */
+    public Set<String> getMesasEsperandoPedido() {
+        Set<String> esperando = new LinkedHashSet<>(getMesasOcupadas());
+        esperando.removeAll(getMesasAtendiendo());
+        esperando.removeAll(getMesasComiendo());
+        return esperando;
+    }
+
+    /** Mesas en proceso de liberarse: el cliente ya recibió su pedido y sigue comiendo;
+     *  al acabar TIEMPO_MESA_DESPEDIDA segundos la mesa queda libre. */
+    public Map<String, Float> getMesasLiberando() {
+        return new LinkedHashMap<>(mesasDespedida);
     }
 
     /**

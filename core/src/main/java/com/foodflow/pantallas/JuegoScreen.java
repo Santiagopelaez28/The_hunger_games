@@ -17,6 +17,7 @@ import com.foodflow.ui.Pincel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Pantalla principal del juego. Hay DOS vistas que nunca se superponen:
@@ -436,6 +437,7 @@ public class JuegoScreen extends PantallaBase {
         }
         dibujarBotonesLocal(p, m);
         dibujarHud(p, m, t);
+        dibujarMesasLibres(p, m);
     }
 
     /** Pared con friso y ventanas, y suelo de baldosas con la luz que entra desde el fondo. */
@@ -993,6 +995,26 @@ public class JuegoScreen extends PantallaBase {
                 0xFFD166, 0.56f);
         p.tecla("P", 920, 574);
     }
+
+    /** Contador de mesas libres y las que pasan a libre (cliente terminando de comer),
+     *  similar al contador "Cola: n/10". Usa operaciones de conjunto (diferencia) sobre
+     *  los estados de las mesas: ocupadas, atendiendo y comiendo. */
+    private void dibujarMesasLibres(Pincel p, Mundo m) {
+        Set<String> libres = m.getMesasLibres();
+        int totalMesas = m.getNumMesas();
+        int liberando = m.getMesasLiberando().size();
+
+        float cx = LIBRES_X + LIBRES_W / 2f;
+        pildoraHud(p, LIBRES_X, LIBRES_Y, LIBRES_W, LIBRES_H);
+        p.textoCentrado("LIBRES " + libres.size() + "/" + totalMesas, cx, LIBRES_Y + 13f, 0xFFD166, 0.56f);
+        if (liberando > 0) {
+            p.textoCentrado("Liberando " + liberando, cx, LIBRES_Y + LIBRES_H + 10f, 0xBFD7FF, 0.44f);
+        }
+    }
+
+    // Contador de mesas libres y las que pasan a libre (similar al "Cola: n/10" del HUD).
+    // Alineado con la fila de botones del local (TOMAR / CANCELAR / RECETAS, en Y=44).
+    private static final float LIBRES_X = 790f, LIBRES_Y = 44f, LIBRES_W = 150f, LIBRES_H = 26f;
 
     /** Panel lateral con las misiones del dia y su progreso. */
     /**
