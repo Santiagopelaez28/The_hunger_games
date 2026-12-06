@@ -56,7 +56,7 @@ public final class Recetario {
                 Catalogo.CEBOLLA, Catalogo.PAN);
         receta("Tocineta", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.CARNE, Catalogo.TOCINETA,
                 Catalogo.QUESO, Catalogo.PAN);
-        receta("Hawaiana", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.CARNE, Catalogo.PINA,
+        receta("Hawaiana", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.CARNE, Catalogo.PIÑA,
                 Catalogo.TOCINETA, Catalogo.QUESO, Catalogo.PAN);
         receta("Rancho", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.CARNE, Catalogo.HUEVO,
                 Catalogo.TOCINETA, Catalogo.PAN);
@@ -70,7 +70,7 @@ public final class Recetario {
                 Catalogo.CEBOLLA, Catalogo.PAN);
         receta("Suprema", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.CARNE, Catalogo.TOCINETA,
                 Catalogo.HUEVO, Catalogo.QUESO, Catalogo.PAN);
-        receta("Tropical", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.CARNE, Catalogo.PINA,
+        receta("Tropical", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.CARNE, Catalogo.PIÑA,
                 Catalogo.AGUACATE, Catalogo.PAN);
         receta("Huerto", TipoPlato.HAMBURGUESA, Catalogo.PAN, Catalogo.PIMIENTO, Catalogo.CHAMPINON,
                 Catalogo.LECHUGA, Catalogo.PAN);
@@ -80,12 +80,12 @@ public final class Recetario {
         receta("Jardin", TipoPlato.PIZZA, Catalogo.MASA, Catalogo.SALSA, Catalogo.QUESO,
                 Catalogo.PIMIENTO, Catalogo.CHAMPINON, Catalogo.CEBOLLA);
         receta("Aloha", TipoPlato.PIZZA, Catalogo.MASA, Catalogo.SALSA, Catalogo.QUESO,
-                Catalogo.PINA, Catalogo.TOCINETA);
+                Catalogo.PIÑA, Catalogo.TOCINETA);
 
         receta("Hotdog criollo", TipoPlato.HOTDOG, Catalogo.PAN, Catalogo.SALCHICHA,
                 Catalogo.CEBOLLA, Catalogo.PIMIENTO, Catalogo.PAN);
         receta("Hotdog hawaiano", TipoPlato.HOTDOG, Catalogo.PAN, Catalogo.SALCHICHA,
-                Catalogo.PINA, Catalogo.TOCINETA, Catalogo.PAN);
+                Catalogo.PIÑA, Catalogo.TOCINETA, Catalogo.PAN);
         receta("Hotdog verde", TipoPlato.HOTDOG, Catalogo.PAN, Catalogo.SALCHICHA,
                 Catalogo.AGUACATE, Catalogo.TOMATE, Catalogo.PAN);
     }

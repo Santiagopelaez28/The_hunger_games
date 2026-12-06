@@ -20,12 +20,12 @@ public final class Catalogo {
     public static final Ingrediente CHAMPINON  = new Ingrediente("Champinon",  4, 55, 0xC7A97B);
     public static final Ingrediente TOCINETA   = new Ingrediente("Tocineta",   4, 60, 0xB5452F);
     public static final Ingrediente PEPPERONI  = new Ingrediente("Pepperoni",  4, 65, 0xB8322A);
-    public static final Ingrediente PINA       = new Ingrediente("Pina",       3, 70, 0xFFA94D);
+    public static final Ingrediente PIÑA       = new Ingrediente("Piña",       3, 70, 0xFFA94D);
     public static final Ingrediente AGUACATE   = new Ingrediente("Aguacate",   4, 80, 0x7FA650);
 
     public static final List<Ingrediente> TODOS = List.of(
             PAN, CARNE, QUESO, LECHUGA, TOMATE, MASA, SALSA, SALCHICHA,
-            CEBOLLA, PIMIENTO, HUEVO, CHAMPINON, TOCINETA, PEPPERONI, PINA, AGUACATE);
+            CEBOLLA, PIMIENTO, HUEVO, CHAMPINON, TOCINETA, PEPPERONI, PIÑA, AGUACATE);
 
     private Catalogo() { }
 

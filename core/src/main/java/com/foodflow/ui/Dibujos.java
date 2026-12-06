@@ -38,7 +38,7 @@ public final class Dibujos {
         if (ing == Catalogo.HUEVO) return 9f;
         if (ing == Catalogo.CHAMPINON) return 7f;
         if (ing == Catalogo.TOCINETA) return 8f;
-        if (ing == Catalogo.PINA) return 9f;
+        if (ing == Catalogo.PIÑA) return 9f;
         if (ing == Catalogo.AGUACATE) return 10f;
         return 12f;
     }
@@ -271,7 +271,7 @@ public final class Dibujos {
                             h * 0.22f, 0xB5452F, 0.85f);
                 }
             }
-        } else if (ing == Catalogo.PINA) {
+        } else if (ing == Catalogo.PIÑA) {
             p.elipse(cx, cy - h * 0.10f, w * 0.34f, h * 0.38f, 0xFFB84D);
             for (int fila = -1; fila <= 1; fila++) {
                 for (int col = -1; col <= 1; col++) {
@@ -406,7 +406,7 @@ public final class Dibujos {
                 boolean par = k % 2 == 0;
                 p.rect(x0 + k * sw, y + (par ? h * 0.25f : 0f), sw + 0.5f, h * 0.75f, par ? 0xB5452F : 0xE07A5F);
             }
-        } else if (ing == Catalogo.PINA) {
+        } else if (ing == Catalogo.PIÑA) {
             pildora(p, x0 + w * 0.03f, y, w * 0.94f, h, 0xFFB84D);
             for (int k = -2; k <= 2; k++) p.circulo(cx + k * w * 0.17f, y + h * 0.5f, h * 0.14f, 0xFFE29A);
         } else if (ing == Catalogo.AGUACATE) {
