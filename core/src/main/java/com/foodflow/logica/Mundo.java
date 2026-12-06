@@ -4,6 +4,8 @@ import com.foodflow.modelo.Aspecto;
 import com.foodflow.modelo.Cliente;
 import com.foodflow.modelo.Ingrediente;
 import com.foodflow.modelo.Mejora;
+import com.foodflow.modelo.MejoraTemporal;
+import com.foodflow.modelo.Mision;
 import com.foodflow.modelo.NivelCliente;
 import com.foodflow.modelo.Receta;
 
@@ -92,13 +94,28 @@ public class Mundo {
     private final Set<String> mejorasCompradas = new HashSet<>();
     private final Set<String> mejorasActivas = new HashSet<>();
 
+    // ---------------------------------------------------------------- misiones del dia
+    private final Misiones misiones;
+    /** Mesas extras temporales ganadas por misiones (solo el siguiente dia). */
+    private int mesasExtrasTemporales = 0;
+    /** Multiplicador temporal de llegadas (solo el siguiente dia). */
+    private float multLlegadasTemporal = 1f;
+    /** Multiplicador temporal de paciencia (solo el siguiente dia). */
+    private float multPacienciaTemporal = 1f;
+    /** Multiplicador temporal de pago (solo el siguiente dia). */
+    private float multPagoTemporal = 1f;
+    /** Multiplicador temporal de duracion de dia (solo el siguiente dia). */
+    private float duracionDiaTemporal = 1f;
+
     public Mundo() { this(System.nanoTime()); }
     public Mundo(long semilla) {
         this.rnd = new Random(semilla);
+        this.misiones = new Misiones(semilla);
         construirGrafo();
         // Apertura mas tranquila: solo un cliente en cola y uno en mesa.
         recibirCliente();
         sentarClienteEnMesaLibre();
+        misiones.generarMisionesDelDia(dia);
     }
 
     /** Construye el grafo del restaurante: estacion principal, ocho mesas, cocina y mostrador. */
@@ -493,6 +510,13 @@ public class Mundo {
             monedas += pago;
             entregados++;
             if (mesaEntrega != null) mesasAtendidas++;
+            // Misiones del dia: registrar entrega (y mesa si aplica) y bonos.
+            if (mesaEntrega != null) misiones.registrarMesaAtendida();
+            java.util.List<Mision> nuevas = misiones.registrarEntrega(c, pago);
+            for (Mision m : nuevas) {
+                monedas += m.getBonoMonedas();
+                avisar("Mision cumplida: " + m.getNombre() + " (+$" + m.getBonoMonedas() + ")");
+            }
             avisar("Pedido correcto: +$" + pago + " (propina incluida)");
             // Si era de mesa, el cliente se queda sentado comiendo: vuelve a clientesMesa
             // (salio al tomar el pedido) y la mesa sigue ocupada durante
@@ -557,6 +581,11 @@ public class Mundo {
     public boolean siguienteDia() {
         if (estado != Estado.DIA_TERMINADO) return false;
         dia++;
+        // Aplicar mejoras temporales ganadas al completar misiones ayer (solo duran este dia).
+        aplicarMejorasTemporales();
+        misiones.limpiarMejorasTemporales();
+        // Nueva jornada: sortear nuevas misiones del conjunto de candidatas.
+        misiones.generarMisionesDelDia(dia);
         tiempoDia = getDuracionDiaTotal();
         tiempoTranscurridoDia = 0f;
         relojLlegada = 1f;
@@ -726,13 +755,16 @@ public class Mundo {
         return mejorasCompradas.size();
     }
 
+    /** Misiones del dia en curso (para pantallas y HUD). */
+    public Misiones getMisiones() { return misiones; }
+
     private float multiplicadorPago() {
         float multiplicador = 1f;
         if (mejorasActivas.contains("caja_registradora")) multiplicador *= 1.20f;
         if (mejorasActivas.contains("publicidad_agresiva")) multiplicador *= 1.25f;
         if (mejorasActivas.contains("proveedor_economico")) multiplicador *= 0.90f;
         if (mejorasActivas.contains("menu_gourmet")) multiplicador *= 1.35f;
-        return multiplicador;
+        return multiplicador * multPagoTemporal;
     }
 
     private float multiplicadorPaciencia() {
@@ -804,7 +836,8 @@ public class Mundo {
 
     /** Cantidad de mesas disponibles hoy (6 iniciales + 2 con la mejora sala_ampliada). */
     public int getNumMesas() {
-        return 6 + (mejorasActivas.contains("sala_ampliada") ? 2 : 0);
+        // Hay 8 nodos de mesa definidos en el grafo (mesa1..mesa8).
+        return Math.min(8, 6 + (mejorasActivas.contains("sala_ampliada") ? 2 : 0) + mesasExtrasTemporales);
     }
 
     /**
@@ -831,11 +864,30 @@ public class Mundo {
         return true;
     }
 
+    /** Aplica las mejoras temporales ganadas por misiones al dia que comienza. */
+    private void aplicarMejorasTemporales() {
+        mesasExtrasTemporales = 0;
+        multLlegadasTemporal = 1f;
+        multPacienciaTemporal = 1f;
+        multPagoTemporal = 1f;
+        duracionDiaTemporal = 1f;
+        for (MejoraTemporal mt : misiones.getMejorasTemporales()) {
+            switch (mt) {
+                case MESA_EXTRA -> mesasExtrasTemporales = 1;
+                case MENOS_CLIENTES -> multLlegadasTemporal = mt.valor;
+                case PAGO_AUMENTADO -> multPagoTemporal = mt.valor;
+                case PACIENCIA_EXTRA -> multPacienciaTemporal = mt.valor;
+                case DIA_MAS_LARGO -> duracionDiaTemporal = mt.valor;
+                case PROPINAS_DOBLES -> multPagoTemporal *= mt.valor;
+            }
+        }
+    }
+
     public float getDuracionDiaTotal() {
         float duracion = DURACION_DIA;
         if (mejorasActivas.contains("cocina_renovada")) duracion *= 1.20f;
         if (mejorasActivas.contains("horario_nocturno")) duracion *= 1.25f;
-        return duracion;
+        return duracion * duracionDiaTemporal;
     }
 
     /** Costo del ingrediente aplicando el descuento de Proveedor economico. */
@@ -864,11 +916,11 @@ public class Mundo {
     /** Dificultad: cada día llegan más rápido y con menos paciencia. Intervalos mas largos = menos clientes. */
     private float intervaloLlegada() {
         float base = Math.max(10f, 20f - 1f * (dia - 1));
-        return Math.max(7f, base * multiplicadorLlegadas());
+        return Math.max(7f, base * multiplicadorLlegadas() * multLlegadasTemporal);
     }
     private float paciencia() {
         float base = Math.max(20f, 45f - 4f * (dia - 1));
-        return Math.max(10f, base * multiplicadorPaciencia());
+        return Math.max(10f, base * multiplicadorPaciencia() * multPacienciaTemporal);
     }
 
     /** Elige una receta del diccionario que se pueda preparar con la despensa actual. */

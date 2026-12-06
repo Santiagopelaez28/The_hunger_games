@@ -8,6 +8,7 @@ import com.foodflow.logica.Grafo;
 import com.foodflow.logica.ListaDoble;
 import com.foodflow.logica.Mundo;
 import com.foodflow.modelo.Cliente;
+import com.foodflow.modelo.Mision;
 import com.foodflow.modelo.TipoPlato;
 import com.foodflow.modelo.Ingrediente;
 import com.foodflow.ui.Dibujos;
@@ -993,6 +994,50 @@ public class JuegoScreen extends PantallaBase {
         p.tecla("P", 920, 574);
     }
 
+    /** Panel lateral con las misiones del dia y su progreso. */
+    /**
+     * Dibuja las misiones del dia con su progreso.
+     * Si conPanel es true pinta su propio panel (vista de juego); si es false
+     * pinta solo las filas dentro de un panel ya existente (menú de pausa), para
+     * no recargar la vista durante la jugabilidad.
+     */
+    private void dibujarMisiones(Pincel p, Mundo m, float x, float y, float w, float h, boolean conPanel) {
+        List<Mision> activas = m.getMisiones().getActivas();
+        if (activas.isEmpty()) return;
+        float fy;
+        if (conPanel) {
+            p.sombraSuave(x + 2f, y - 2f, w, h, 0.35f);
+            p.redondeado(x, y, w, h, 8f, 0x120B06, 0.78f);
+            p.redondeadoDegradado(x + 1f, y + 1f, w - 2f, h - 2f, 7f, 0x1A1624, 0x242A42, 0.96f);
+            p.texto("MISIONES DEL DIA", x + 10, y + 16, 0xFFD166, 0.56f);
+            p.rect(x + 10, y + 22, w - 20, 1, 0x3E4560, 0.35f);
+            fy = y + 32f;
+        } else {
+            p.texto("MISIONES DEL DIA", x + 10, y + 12, 0xFFD166, 0.56f);
+            p.rect(x + 10, y + 18, w - 20, 1, 0x3E4560, 0.35f);
+            fy = y + 28f;
+        }
+        float row = Math.min(26f, (h - 34f) / Math.max(1, activas.size()));
+        for (int i = 0; i < activas.size() && fy + 12f < y + h - 6f; i++) {
+            Mision mision = activas.get(i);
+            boolean hecha = mision.isCompletada();
+            int dot = hecha ? 0x8EE39B : (mision.esObligatoria() ? 0xFF6B6B : 0xB69CF2);
+            p.circulo(x + 10, fy + 5f, 3.5f, dot, 1f);
+            p.texto(mision.getNombre(), x + 18, fy + 13f, hecha ? 0xB9BED0 : 0xE8E2D2, 0.44f);
+            float bw = w - 62f;
+            p.redondeado(x + 18, fy + 20f, bw, 5f, 2.5f, 0x3A3E50, 0.9f);
+            float lleno = bw * mision.getFraccion();
+            p.redondeado(x + 18, fy + 20f, Math.max(0f, lleno), 5f, 2.5f,
+                    hecha ? 0x8EE39B : 0xFFD166, 1f);
+            p.textoCentrado((int) (mision.getFraccion() * 100f) + "%",
+                    x + 18 + bw / 2f, fy + 27f, 0x9AA0B4, 0.38f);
+            if (hecha) {
+                p.texto("+$" + mision.getBonoMonedas(), x + w - 30f, fy + 13f, 0x8EE39B, 0.46f);
+            }
+            fy += row;
+        }
+    }
+
     // ================================================================= VISTA COCINA
 
     /** Cocina propia, a pantalla completa: solo el plato (con su receta) y los ingredientes. */
@@ -1224,7 +1269,7 @@ public class JuegoScreen extends PantallaBase {
     private void dibujarPausa(Pincel p, float t) {
         p.rect(0, 0, FoodFlowGame.ANCHO, FoodFlowGame.ALTO, 0x080A10, 0.78f);
         p.halo(480, 320, 220, 0xFFC24A, 0.12f);
-        p.panel(250, 130, 460, 340, 22, 0x24283A, 0x596080, 0.99f);
+        p.panel(240, 130, 580, 340, 22, 0x24283A, 0x596080, 0.99f);
         p.tituloCentradoContorno("PAUSA", 480, 420, 0xFFD166, 2.0f, 0x1A1208);
         if (juego.logoChef != null) {
             p.halo(480f, 492f, 74f, 0xFFC24A, 0.30f);
@@ -1240,6 +1285,11 @@ public class JuegoScreen extends PantallaBase {
             p.tecla(teclas[i], 340, filas[i]);
             p.texto(textos[i], 384, filas[i] + 4, 0xFFF3D6, 0.76f);
         }
+
+        // Misiones del dia (solo en pausa, para no recargar la vista durante la jugabilidad).
+        // Panel ahora mas ancho: las misiones van a la parte superior derecha, fuera del rango
+        // de los textos de teclas (x=384 en adelante) y del texto "La paciencia..." (y=388).
+        dibujarMisiones(p, juego.mundo, 620f, 150f, 200f, 200f, false);
 
         p.boton("CONTINUAR", PAUSA_X, PAUSA_Y, PAUSA_W, PAUSA_H, 0xFFC24A, true, true);
         p.textoCentrado("Pulsa P para seguir", 480, 156, 0x9AA0B4, 0.65f);

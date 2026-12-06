@@ -5,6 +5,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+
+import java.util.List;
 import com.foodflow.logica.ArbolAVL;
 import com.foodflow.logica.Mundo;
 import com.foodflow.logica.RegistroPartida;
@@ -37,6 +39,12 @@ public class FoodFlowGame extends Game {
 
     public ArbolAVL arbolPartidas; // árbol AVL con el historial de partidas finalizadas
 
+    /** true si la última partida registrada estableció un nuevo récord de puntaje. */
+    private boolean ultimoRegistroFueRecord = false;
+
+    /** Indica si la partida que acaba de terminar estableció un nuevo récord de puntaje. */
+    public boolean fueUltimoRegistroNuevoRecord() { return ultimoRegistroFueRecord; }
+
     public Texture logoChef;        // logo reducido (assets/logo_chef.png) para menu y letreros; opcional
     public Texture logoRestaurante; // logo del restaurante para el letrero (assets/restaurante_logo.*; opcional)
 
@@ -65,7 +73,10 @@ public class FoodFlowGame extends Game {
         setScreen(new MenuScreen(this));
     }
 
-    public void nuevaPartida() { mundo = new Mundo(); }
+    public void nuevaPartida() {
+        mundo = new Mundo();
+        ultimoRegistroFueRecord = false;
+    }
 
     /** Registra la partida que acaba de terminar en el árbol AVL de mejores juegos. */
     public void registrarPartidaFinalizada() {
@@ -76,6 +87,17 @@ public class FoodFlowGame extends Game {
                 mundo.getPerdidos(),
                 mundo.getMonedas()
         );
+        // Nuevo récord solo si supera estrictamente los puntajes previos
+        // (o es la primera partida registrada).
+        boolean esRecord;
+        if (arbolPartidas.estaVacio()) {
+            esRecord = true;
+        } else {
+            List<RegistroPartida> top = arbolPartidas.top(1);
+            int mejorPrevio = top.isEmpty() ? -1 : top.get(0).puntaje;
+            esRecord = r.puntaje > mejorPrevio;
+        }
+        ultimoRegistroFueRecord = esRecord;
         arbolPartidas.insertar(r);
     }
 

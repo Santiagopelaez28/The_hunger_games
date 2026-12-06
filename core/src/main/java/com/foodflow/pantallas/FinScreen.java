@@ -71,6 +71,11 @@ public class FinScreen extends PantallaBase {
         dibujarTarjeta(p, 490, 360, "PERDIDOS", String.valueOf(m.getPerdidos()), 2, 0xFF9A9A);
         dibujarTarjeta(p, 710, 360, "MONEDAS", "$" + m.getMonedas(), 3, 0xFFD166);
 
+        // Nuevo record: solo si la partida supero estrictamente los puntajes previos.
+        if (juego.fueUltimoRegistroNuevoRecord()) {
+            p.tituloCentradoContorno("NUEVO RECORD", 480, 238, 0xF2B33D, 1.4f, 0x3A2708);
+        }
+
         // ---------------------------------------------------------- top 5 mejores partidas (árbol AVL)
         ArbolAVL arbol = juego.arbolPartidas;
         List<RegistroPartida> top5 = arbol != null ? arbol.top(5) : List.of();
